@@ -45,6 +45,82 @@ impl Mat4 {
         mat
     }
 
+    /// Rotation about the x axis by `deg` degrees (right-handed).
+    pub fn rotation_x(deg: f64) -> Self {
+        let (s, c) = deg.to_radians().sin_cos();
+        let mut mat = Mat4::identity();
+        mat.m[1][1] = c;
+        mat.m[1][2] = -s;
+        mat.m[2][1] = s;
+        mat.m[2][2] = c;
+        mat
+    }
+
+    /// Rotation about the y axis by `deg` degrees (right-handed).
+    pub fn rotation_y(deg: f64) -> Self {
+        let (s, c) = deg.to_radians().sin_cos();
+        let mut mat = Mat4::identity();
+        mat.m[0][0] = c;
+        mat.m[0][2] = s;
+        mat.m[2][0] = -s;
+        mat.m[2][2] = c;
+        mat
+    }
+
+    /// Rotation about the z axis by `deg` degrees (right-handed).
+    pub fn rotation_z(deg: f64) -> Self {
+        let (s, c) = deg.to_radians().sin_cos();
+        let mut mat = Mat4::identity();
+        mat.m[0][0] = c;
+        mat.m[0][1] = -s;
+        mat.m[1][0] = s;
+        mat.m[1][1] = c;
+        mat
+    }
+
+    pub fn transpose(&self) -> Self {
+        let mut out = [[0.0; 4]; 4];
+        for i in 0..4 {
+            for j in 0..4 {
+                out[i][j] = self.m[j][i];
+            }
+        }
+        Mat4 { m: out }
+    }
+
+    /// Inverse via Gauss-Jordan elimination with partial pivoting.
+    /// Returns `None` for a singular matrix (e.g. a zero scale).
+    pub fn inverse(&self) -> Option<Self> {
+        let mut a = self.m;
+        let mut inv = Mat4::identity().m;
+        for col in 0..4 {
+            let pivot = (col..4)
+                .max_by(|&i, &j| a[i][col].abs().total_cmp(&a[j][col].abs()))
+                .unwrap();
+            if a[pivot][col].abs() < 1e-12 {
+                return None;
+            }
+            a.swap(col, pivot);
+            inv.swap(col, pivot);
+
+            let p = a[col][col];
+            for j in 0..4 {
+                a[col][j] /= p;
+                inv[col][j] /= p;
+            }
+            for row in 0..4 {
+                if row != col {
+                    let f = a[row][col];
+                    for j in 0..4 {
+                        a[row][j] -= f * a[col][j];
+                        inv[row][j] -= f * inv[col][j];
+                    }
+                }
+            }
+        }
+        Some(Mat4 { m: inv })
+    }
+
     /// Transform a point (x, y, z), i.e. treat the implicit 4th (w)
     /// component as 1.0, and apply translation.
     pub fn transform_point(&self, p: (f64, f64, f64)) -> (f64, f64, f64) {
@@ -103,5 +179,44 @@ mod tests {
         let t = Mat4::translation(1.0, 2.0, 3.0);
         assert_eq!(t.transform_point((0.0, 0.0, 0.0)), (1.0, 2.0, 3.0));
         assert_eq!(t.transform_vector((0.0, 0.0, 0.0)), (0.0, 0.0, 0.0));
+    }
+
+    fn assert_mat_eq(a: Mat4, b: Mat4) {
+        for i in 0..4 {
+            for j in 0..4 {
+                assert!((a.m[i][j] - b.m[i][j]).abs() < 1e-9, "{:?} != {:?}", a, b);
+            }
+        }
+    }
+
+    #[test]
+    fn inverse_times_matrix_is_identity() {
+        let m = Mat4::translation(1.0, -2.0, 3.0)
+            * Mat4::rotation_y(30.0)
+            * Mat4::rotation_x(-45.0)
+            * Mat4::scaling(2.0, 0.5, 3.0);
+        let inv = m.inverse().unwrap();
+        assert_mat_eq(m * inv, Mat4::identity());
+        assert_mat_eq(inv * m, Mat4::identity());
+    }
+
+    #[test]
+    fn singular_matrix_has_no_inverse() {
+        assert!(Mat4::scaling(1.0, 0.0, 1.0).inverse().is_none());
+    }
+
+    #[test]
+    fn rotation_y_90_maps_x_to_minus_z() {
+        let (x, y, z) = Mat4::rotation_y(90.0).transform_vector((1.0, 0.0, 0.0));
+        assert!(x.abs() < 1e-9 && y.abs() < 1e-9 && (z + 1.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn transpose_swaps_rows_and_columns() {
+        let m = Mat4::translation(1.0, 2.0, 3.0);
+        let t = m.transpose();
+        assert_eq!(t.m[3][0], 1.0);
+        assert_eq!(t.m[3][2], 3.0);
+        assert_mat_eq(t.transpose(), m);
     }
 }

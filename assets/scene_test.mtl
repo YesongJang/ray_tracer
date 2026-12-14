@@ -1,0 +1,14 @@
+newmtl Backdrop
+Kd 0.55 0.58 0.62
+Ks 0.0 0.0 0.0
+Ns 1
+
+newmtl Wood
+Kd 0.42 0.22 0.10
+Ks 0.15 0.15 0.15
+Ns 20
+
+newmtl Glaze
+Kd 0.10 0.28 0.55
+Ks 0.6 0.6 0.6
+Ns 120
