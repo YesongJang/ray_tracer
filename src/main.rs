@@ -1,6 +1,7 @@
 mod camera;
 mod envmap;
 mod film;
+mod ibl_scenes;
 mod light;
 mod mat4;
 mod material;
@@ -363,7 +364,10 @@ usage:
   ray_tracer obj <file.obj> [out.png]
   ray_tracer scene <file.obj> [prefix]   3 camera angles -> renders/<prefix>_*.png
   ray_tracer texture-test         uv grid on a sphere + unspun Earth (orientation check)
-  ray_tracer earth                final image: textured Earth + starfield -> renders/earth.png";
+  ray_tracer earth                final image: textured Earth + starfield -> renders/earth.png
+  ray_tracer ibl                  final project: every image-based lighting render -> renders/ibl_*.png
+  ray_tracer ibl-preview          small, fast render of the IBL scene -> renders/ibl_preview.png
+  ray_tracer ibl-noise            measurement: error vs samples for cosine, luminance and MIS sampling";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -379,6 +383,9 @@ fn main() {
         Some("stage2") => run_stage2(),
         Some("texture-test") => run_texture_test(),
         Some("earth") => run_earth(),
+        Some("ibl") => ibl_scenes::run_all(),
+        Some("ibl-preview") => ibl_scenes::run_preview(),
+        Some("ibl-noise") => ibl_scenes::run_noise_measurement(),
         Some("mesh-test") => run_mesh_test(),
         Some("obj") => match arg(1) {
             Some(path) => run_obj(path, arg(2).unwrap_or("7_obj.png")),
