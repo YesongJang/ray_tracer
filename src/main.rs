@@ -23,7 +23,7 @@ use film::{Color, Film};
 use light::PointLight;
 use material::Material;
 use plane::Plane;
-use render::render;
+use render::{RenderOptions, render};
 use scene::Scene;
 use sphere::Sphere;
 use std::time::Instant;
@@ -195,7 +195,7 @@ fn render_job(name: &str, scene: &Scene, eye: Vec3, target: Vec3, fov: f64, samp
     let mut film = Film::new(WIDTH, HEIGHT);
     let camera = Camera::new(eye, target, Vec3::new(0.0, 1.0, 0.0), fov, film.aspect());
     let start = Instant::now();
-    render(&camera, scene, &mut film, samples);
+    render(&camera, scene, &mut film, &RenderOptions::basic(samples));
     println!("rendered {} in {:.1}s", name, start.elapsed().as_secs_f64());
     save(&film, name);
 }

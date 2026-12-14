@@ -21,11 +21,32 @@ pub struct Material {
     /// Light the surface gives off by itself (added unlit, no shadows).
     /// Used for the stars.
     pub emission: Color,
+    /// Perfect mirror reflection, per color channel (0 = none). Chrome is a
+    /// gray near 1, gold a yellow. Traced in `render::trace`.
+    pub mirror: Color,
+    /// When set, the surface is a clear dielectric (glass, water): it
+    /// reflects and refracts by the Fresnel term and ignores the Blinn-Phong
+    /// terms above.
+    pub glass: Option<Glass>,
+}
+
+/// A transparent material with index of refraction `ior` (air = 1, water =
+/// 1.33, glass = 1.5, diamond = 2.42).
+///
+/// `absorption` is the Beer-Lambert coefficient sigma_a per scene unit, per
+/// channel: light that travels a distance s inside keeps exp(-sigma_a s) of
+/// itself. Zero is perfectly clear glass; absorbing more red than blue gives
+/// a blue-green tint that deepens where the glass is thick.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Glass {
+    pub ior: f64,
+    pub absorption: Color,
 }
 
 impl Material {
     pub fn blinn_phong(diffuse: Color, specular: Color, shininess: f64) -> Material {
-        Material { diffuse, specular, shininess, texture: None, emission: Color::new(0.0, 0.0, 0.0) }
+        let black = Color::new(0.0, 0.0, 0.0);
+        Material { diffuse, specular, shininess, texture: None, emission: black, mirror: black, glass: None }
     }
 
     /// Lambert is Blinn-Phong with no specular term.
@@ -43,6 +64,39 @@ impl Material {
     pub fn emissive(color: Color) -> Material {
         Material { emission: color, ..Material::lambert(Color::new(0.0, 0.0, 0.0)) }
     }
+
+    /// A pure mirror (no diffuse) reflecting `tint` of the incoming light.
+    pub fn mirror(tint: Color) -> Material {
+        Material { mirror: tint, ..Material::lambert(Color::new(0.0, 0.0, 0.0)) }
+    }
+
+    /// Clear or tinted glass (see `Glass`).
+    pub fn glass(ior: f64, absorption: Color) -> Material {
+        Material { glass: Some(Glass { ior, absorption }), ..Material::lambert(Color::new(0.0, 0.0, 0.0)) }
+    }
+
+    /// The same material as the base renderer (before this project) could
+    /// draw it: mirror and glass dropped, so a before/after pair can show
+    /// what the new code adds.
+    pub fn without_reflection_or_refraction(self) -> Material {
+        let gray = Color::new(0.5, 0.5, 0.5);
+        match self.glass {
+            // Glass has no diffuse color; show it as a shiny gray ball.
+            Some(_) => Material::blinn_phong(gray * 0.6, gray, 80.0),
+            None if self.mirror.length() > 0.0 => Material::blinn_phong(self.mirror * 0.6, gray, 80.0),
+            None => self,
+        }
+    }
+}
+
+/// k_d at the hit: the material's diffuse color, times the texture color at
+/// (u, v) when the material has a texture.
+pub fn diffuse_color(scene: &Scene, hit: &HitRecord) -> Color {
+    let m = &hit.material;
+    match (m.texture, hit.uv) {
+        (Some(id), Some((u, v))) => scene.textures[id.0].sample(u, v) * m.diffuse,
+        _ => m.diffuse,
+    }
 }
 
 /// Blinn-Phong shading with hard shadows at `hit`, seen along `ray`:
@@ -58,10 +112,7 @@ pub fn shade_pixel(scene: &Scene, hit: &HitRecord, ray: &Ray) -> Color {
     let v = -ray.direction().normalize();
 
     // Texture lookup: the pixel at (u, v) becomes the diffuse color k_d.
-    let kd = match (m.texture, hit.uv) {
-        (Some(id), Some((u, v))) => scene.textures[id.0].sample(u, v) * m.diffuse,
-        _ => m.diffuse,
-    };
+    let kd = diffuse_color(scene, hit);
 
     let mut color = m.emission + scene.ambient * kd;
     for light in &scene.lights {

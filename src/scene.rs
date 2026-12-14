@@ -1,5 +1,6 @@
 //! Scene: the list of shapes and lights, plus closest-hit and shadow queries.
 
+use crate::envmap::EnvMap;
 use crate::film::Color;
 use crate::light::PointLight;
 use crate::ray::Ray;
@@ -9,7 +10,7 @@ use crate::vec3::Vec3;
 
 /// Offset used to start secondary rays just off a surface so they don't
 /// re-hit the surface they left ("shadow acne").
-const SURFACE_EPS: f64 = 1e-4;
+pub const SURFACE_EPS: f64 = 1e-4;
 
 pub struct Scene {
     pub shapes: Vec<Box<dyn Shape>>,
@@ -19,11 +20,56 @@ pub struct Scene {
     pub ambient: Color,
     /// Images used by textured materials (`Material::texture` indexes this).
     pub textures: Vec<Texture>,
+    /// HDR environment map. When set, a ray that misses everything returns
+    /// the light from the map in its direction instead of `background`, and
+    /// diffuse surfaces gather light from it (image-based lighting).
+    pub environment: Option<EnvMap>,
+    /// Largest value one diffuse bounce may bring back, per channel
+    /// (`f64::INFINITY` = off). See `render::clamp_firefly`.
+    pub firefly_clamp: f64,
+    /// How diffuse surfaces pick directions to gather light from the map.
+    pub env_sampling: EnvSampling,
+}
+
+/// Two ways to estimate the light a diffuse surface receives from the map.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum EnvSampling {
+    /// One cosine-weighted random direction; if it misses everything it
+    /// returns the map. Simple, but the small bright sun is found rarely:
+    /// noisy, with fireflies, and soft-edged sun shadows only after many samples.
+    Cosine,
+    /// Next event estimation: one direction picked by the map's luminance
+    /// (so mostly toward the sun and bright sky) with a shadow ray, PLUS one
+    /// cosine direction for light bounced off other surfaces. That cosine
+    /// ray no longer counts the map when it misses, or the map would be
+    /// counted twice.
+    Luminance,
+    /// Both samples, each weighted by multiple importance sampling so the
+    /// map's light is counted once and each direction is mostly trusted to
+    /// the strategy better at finding it (`render::balance_heuristic`).
+    Mis,
 }
 
 impl Scene {
     pub fn new(background: Color, ambient: Color) -> Scene {
-        Scene { shapes: Vec::new(), lights: Vec::new(), background, ambient, textures: Vec::new() }
+        Scene {
+            shapes: Vec::new(),
+            lights: Vec::new(),
+            background,
+            ambient,
+            textures: Vec::new(),
+            environment: None,
+            firefly_clamp: f64::INFINITY,
+            env_sampling: EnvSampling::Cosine,
+        }
+    }
+
+    /// The miss case: light arriving along `dir` from beyond every shape.
+    pub fn background_radiance(&self, dir: Vec3) -> Color {
+        match &self.environment {
+            Some(env) => env.radiance(dir),
+            None => self.background,
+        }
     }
 
     pub fn add_shape<S: Shape + 'static>(&mut self, shape: S) {
@@ -57,6 +103,13 @@ impl Scene {
             }
         }
         result
+    }
+
+    /// True if any shape blocks the ray before `max_t` (glass included: a
+    /// shadow ray cannot bend, so light through glass reaches the floor only
+    /// along random diffuse paths, as caustics).
+    pub fn is_blocked(&self, ray: &Ray, max_t: f64) -> bool {
+        self.shapes.iter().any(|s| s.hit(ray, SURFACE_EPS, max_t).is_some())
     }
 
     /// True if any shape lies between the hit point and the light.

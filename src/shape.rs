@@ -20,6 +20,11 @@ pub struct HitRecord {
     pub point: Vec3,
     /// Unit world-space surface normal, flipped to face the incoming ray.
     pub normal: Vec3,
+    /// True if the ray hit the outside of the surface (the geometric normal
+    /// already faced the ray). False means the ray is leaving the object,
+    /// e.g. a refracted ray exiting a glass sphere: the refraction code needs
+    /// this to know whether it goes from air into glass or glass into air.
+    pub front_face: bool,
     pub material: Material,
     /// Texture coordinates (u, v) in [0, 1] at the hit, for shapes that
     /// define a texture mapping (`Shape::local_uv`).
@@ -50,12 +55,13 @@ pub trait Shape: Sync {
         let (t, local_normal) = self.local_intersect(&local_ray, t_min, t_max)?;
 
         let mut normal = self.transform().normal_to_world(local_normal);
-        if normal.dot(ray.direction()) > 0.0 {
+        let front_face = normal.dot(ray.direction()) < 0.0;
+        if !front_face {
             normal = -normal;
         }
         // (u, v) is computed in object space, so the texture moves, turns
         // and scales with the shape's transform.
         let uv = self.local_uv(local_ray.at(t));
-        Some(HitRecord { t, point: ray.at(t), normal, material: *self.material(), uv })
+        Some(HitRecord { t, point: ray.at(t), normal, front_face, material: *self.material(), uv })
     }
 }
