@@ -1,4 +1,5 @@
 mod camera;
+mod envmap;
 mod film;
 mod light;
 mod mat4;
