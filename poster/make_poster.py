@@ -416,7 +416,7 @@ def build():
     y = P.bar(3, TOP, "Measurement")
     y = add_chart(P, 3, y, data) + 0.2
     y = P.text(3, y, [
-        [("Conditions: ", "b"), ("480×270, hero scene (5 spheres + floor), error against a 2304 rays/pixel "
+        [("Conditions: ", "b"), ("480×270, hero scene (5 spheres + floor, 0 triangles), error against a 2304 rays/pixel "
                                  "reference, 12 threads, Apple M4 Pro.", "")],
         [("At 16 rays/pixel MIS has %d%% less error than cosine sampling " % less, ""),
          ("(%.3f vs %.3f)." % (mis16, cos16), "")],

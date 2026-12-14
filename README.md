@@ -146,8 +146,9 @@ and shows as a small blocky square in the background.
 Error (RMSE of the displayed image, 0..1) against a 2304-spp MIS reference,
 for the three ways of gathering the map's light at a diffuse surface. No
 firefly clamp, so all three converge to the same answer.
-**Conditions:** 480x270, the hero scene and camera, 5 spheres + 1 plane,
-12 threads, Apple M4 Pro, `--release`.
+**Conditions:** 480x270, the hero scene and camera, 5 spheres + 1 plane
+(analytic shapes: 0 triangles), 12 threads, Apple M4 Pro, `--release`.
+The hero image (1920x1080, 256 spp, same scene) took 31.6 s on the same machine.
 
 | spp | cosine RMSE | luminance RMSE | MIS RMSE | MIS time |
 | ---: | ---: | ---: | ---: | ---: |
@@ -177,6 +178,11 @@ at 16 spp it has 31% less error than cosine sampling, and at equal time
 ## Assets
 
 `assets/venice_sunset_1k.hdr`: *Venice Sunset* by Greg Zaal, [Poly Haven](https://polyhaven.com/a/venice_sunset), CC0.
+
+`assets/earth-map.jpg` (earlier texture stage): NASA Blue Marble Next Generation, NASA Earth Observatory, public domain.
+
+`assets/teapot.obj` (earlier mesh stage, not used by the final project): the Utah teapot, modeled by
+Martin Newell at the University of Utah, 1975. *(Source of this .obj copy: add the download link.)*
 
 ## Video
 
