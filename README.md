@@ -182,7 +182,7 @@ at 16 spp it has 31% less error than cosine sampling, and at equal time
 `assets/earth-map.jpg` (earlier texture stage): NASA Blue Marble Next Generation, NASA Earth Observatory, public domain.
 
 `assets/teapot.obj` (earlier mesh stage, not used by the final project): the Utah teapot, modeled by
-Martin Newell at the University of Utah, 1975. *(Source of this .obj copy: add the download link.)*
+Martin Newell at the University of Utah, 1975. This .obj copy was provided with the CS 116A course materials.
 
 ## Video
 
