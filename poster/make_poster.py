@@ -313,7 +313,7 @@ def build():
         r.find("a:t", NS).text = t
     ps[0].addnext(sub)
     name_runs = P.name_box.text_frame._txBody.findall(".//a:r", NS)
-    name_runs[0].find("a:t", NS).text = "Student Name"   # <- put your name here
+    name_runs[0].find("a:t", NS).text = "Yesong Jang"
 
     # Column 1: Introduction + hero + lookup ---------------------------
     y = P.bar(0, TOP, "Introduction")
