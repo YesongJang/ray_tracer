@@ -186,4 +186,5 @@ Martin Newell at the University of Utah, 1975. *(Source of this .obj copy: add t
 
 ## Video
 
-5-minute video: *(link to add after upload)*
+5-minute video (MP4, 1080p, narrated): [video/final_project_video.mp4](video/final_project_video.mp4),
+also submitted on Canvas. The narration script is in [video/script.md](video/script.md).
